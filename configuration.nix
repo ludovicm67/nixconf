@@ -95,6 +95,9 @@ in
     pkgs.htop
     pkgs.doctl
     pkgs.nodejs_26
+    # Node >= 25 no longer bundles corepack. The standalone package also ships
+    # pnpm/yarn shims; lowPrio lets pkgs.pnpm and pkgs.yarn take precedence.
+    (pkgs.lib.lowPrio pkgs.corepack)
     pkgs.tmux
     pkgs.kubectl
     pkgs.pandoc
