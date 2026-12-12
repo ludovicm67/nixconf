@@ -47,6 +47,10 @@ This runs `sudo darwin-rebuild switch --flake .` with the pinned inputs from
 This runs `nix flake update` to bump all flake inputs, then switches to the new
 configuration.
 
+A GitHub Actions workflow also opens a `chore(deps): upgrade dependencies` pull
+request every Monday, with CI checking that both configurations still evaluate.
+After merging it, run `git pull` and `./update.sh`.
+
 # Garbage collect
 
 ```sh

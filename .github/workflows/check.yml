@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,7 +17,19 @@ concurrency:
 jobs:
   check:
     runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      # Pull requests opened by the update workflow are checked by a dispatched
+      # run, which GitHub does not show on the PR: report it as a commit status.
+      - name: Report pending status
+        if: github.event_name == 'workflow_dispatch'
+        run: >-
+          gh api "repos/$GH_REPO/statuses/$GITHUB_SHA"
+          -f state=pending -f context=check -f target_url="$RUN_URL"
+
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
 
@@ -36,3 +49,10 @@ jobs:
               echo
               echo "::endgroup::"
             done
+
+      - name: Report final status
+        if: always() && github.event_name == 'workflow_dispatch'
+        run: >-
+          gh api "repos/$GH_REPO/statuses/$GITHUB_SHA"
+          -f state=${{ job.status == 'success' && 'success' || 'failure' }}
+          -f context=check -f target_url="$RUN_URL"
