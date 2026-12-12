@@ -1,5 +1,5 @@
 {
-  description = "A Home Manager flake";
+  description = "nix-darwin and home-manager configuration for my Macs";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
@@ -30,23 +30,28 @@
       # fenix,
       self,
     }@inputs:
-    {
-      darwinConfigurations."mbp-de-ludovic" = darwin.lib.darwinSystem {
-        inherit inputs;
-        system = "aarch64-darwin";
-        modules = [
-          home-manager.darwinModules.home-manager
-          ./configuration.nix
-        ];
-      };
+    let
+      system = "aarch64-darwin";
+      pkgs = nixpkgs.legacyPackages.${system};
 
-      darwinConfigurations."MacBook-Pro-de-Ludovic" = darwin.lib.darwinSystem {
-        inherit inputs;
-        system = "aarch64-darwin";
+      darwinSystem = darwin.lib.darwinSystem {
+        inherit inputs system;
         modules = [
           home-manager.darwinModules.home-manager
           ./configuration.nix
         ];
       };
+    in
+    {
+      # One entry per machine hostname (`hostname -s`)
+      darwinConfigurations."mbp-de-ludovic" = darwinSystem;
+      darwinConfigurations."MacBook-Pro-de-Ludovic" = darwinSystem;
+
+      formatter.${system} = pkgs.nixfmt;
+
+      checks.${system}.formatting = pkgs.runCommand "check-formatting" { } ''
+        ${pkgs.lib.getExe pkgs.nixfmt} --check ${self}
+        touch $out
+      '';
     };
 }

@@ -1,0 +1,38 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+
+      - name: Run flake checks (formatting)
+        run: nix flake check
+
+      # Evaluating is enough to catch broken, renamed or missing packages.
+      # Building would download the whole system closure (~11 GiB).
+      - name: Evaluate darwin configurations
+        shell: bash
+        run: |
+          nix eval --raw .#darwinConfigurations \
+            --apply 'c: builtins.concatStringsSep "\n" (builtins.attrNames c) + "\n"' |
+            while read -r host; do
+              echo "::group::$host"
+              nix eval --raw ".#darwinConfigurations.$host.system.drvPath"
+              echo
+              echo "::endgroup::"
+            done
