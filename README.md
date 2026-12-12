@@ -1,29 +1,56 @@
+# nixconf
+
+My macOS (Apple Silicon) system configuration, managed with
+[nix-darwin](https://github.com/nix-darwin/nix-darwin) and
+[home-manager](https://github.com/nix-community/home-manager) as a nix-darwin
+module.
+
+- `flake.nix`: flake inputs and one `darwinConfigurations` entry per machine
+  hostname.
+- `configuration.nix`: system settings and packages.
+- `programs/`: home-manager configuration (git, tmux, zsh).
+
 # First setup
+
+Install Nix, then enable flakes:
 
 ```sh
 mkdir -p ~/.config/nix/
 echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
-nix run '.#home-manager' -- switch --flake .
-ln -s $(pwd) ~/.config/nixpkgs
 ```
 
-On M1 MacOS:
+The machine hostname (`hostname -s`) must match one of the
+`darwinConfigurations` in `flake.nix`. Then bootstrap nix-darwin from this
+directory:
 
 ```sh
-echo "extra-platforms = aarch64-darwin x86_64-darwin" | sudo tee -a /etc/nix/nix.conf
+sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake .
 ```
 
-# Update
+After that, `darwin-rebuild` is available on the `PATH`.
+
+# Apply changes
 
 ```sh
-nix flake update
-home-manager switch
+./update.sh
 ```
+
+This runs `sudo darwin-rebuild switch --flake .` with the pinned inputs from
+`flake.lock`.
+
+# Upgrade dependencies
+
+```sh
+./upgrade.sh
+```
+
+This runs `nix flake update` to bump all flake inputs, then switches to the new
+configuration.
 
 # Garbage collect
 
 ```sh
-nix-collect-garbage # delete unreacheables derivations
+nix-collect-garbage # delete unreachable derivations
 nix-collect-garbage -d # delete also all old generations
 ```
 
@@ -42,3 +69,7 @@ if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
 fi
 # End Nix
 ```
+
+# License
+
+[MIT](LICENSE)
