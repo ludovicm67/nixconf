@@ -1,7 +1,11 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./git.nix ./tmux.nix ./zsh.nix ];
+  imports = [
+    ./git.nix
+    ./tmux.nix
+    ./zsh.nix
+  ];
 
   programs = {
     home-manager.enable = true;
