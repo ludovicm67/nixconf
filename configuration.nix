@@ -198,6 +198,7 @@ in
     # stable-pkgs.dotnet-aspnetcore
 
     stable-pkgs.opentofu
+    stable-pkgs.packer
     stable-pkgs.awscli2
     stable-pkgs.tokei
     stable-pkgs.hurl
